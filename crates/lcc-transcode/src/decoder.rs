@@ -3,8 +3,8 @@ use log::warn;
 use std::fs::File;
 use std::path::Path;
 use symphonia::core::codecs::audio::AudioDecoderOptions;
-use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::formats::probe::Hint;
+use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
 use symphonia::core::meta::MetadataOptions;
 use symphonia::default::{get_codecs, get_probe};
@@ -39,17 +39,27 @@ pub fn decode(path: &Path) -> Result<Pcm> {
         .context("unsupported or corrupt audio file")?;
 
     // Get the first track and its codec
-    let track = format.default_track(TrackType::Audio).context("no audio track found")?;
+    let track = format
+        .default_track(TrackType::Audio)
+        .context("no audio track found")?;
     let track_id = track.id;
-    let params = track.codec_params.as_ref().and_then(|p| p.audio()).context("no codec is available for this track")?;
+    let params = track
+        .codec_params
+        .as_ref()
+        .and_then(|p| p.audio())
+        .context("no codec is available for this track")?;
 
     // Get more details of the track from its codec parameters
     let rate = params.sample_rate.context("unknown sample rate")?;
-    let channels = params.channels.as_ref().map(|c| c.count()).context("unknown channel count")?;
+    let channels = params
+        .channels
+        .as_ref()
+        .map(|c| c.count())
+        .context("unknown channel count")?;
     let bits = params.bits_per_sample;
 
     let mut decoder = get_codecs()
-        .make_audio_decoder(&params, &AudioDecoderOptions::default())
+        .make_audio_decoder(params, &AudioDecoderOptions::default())
         .context("unsupported codec")?;
 
     // Decode every packet and collect the samples

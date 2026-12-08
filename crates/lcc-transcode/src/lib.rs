@@ -8,9 +8,9 @@ use log::{debug, error, info};
 use walkdir::WalkDir;
 
 pub mod decoder;
+pub mod metadata;
 #[cfg(feature = "opus")]
 pub mod opus;
-pub mod metadata;
 
 /// The requirement for codec to transcode a single file.
 ///

@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use log::warn;
 use opusenc::{Comments, Encoder, MappingFamily};
 
-use crate::{Transcoder, decoder, metadata::Metadata};
+use crate::{Transcoder, decoder::Pcm, metadata::Metadata};
 
 #[derive(Default)]
 pub struct Opus {
@@ -54,7 +54,7 @@ impl Transcoder for Opus {
         }
 
         // Step 2: Get the interleaved f32 PCM.
-        let pcm = decoder::decode(input)?;
+        let pcm = Pcm::decode(input)?;
         if pcm.channels == 0 || pcm.channels > 2 {
             bail!(
                 "only mono/stereo is supported for now (got {} channels)",

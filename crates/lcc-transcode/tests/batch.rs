@@ -1,0 +1,111 @@
+use std::{fs, path::Path};
+
+use anyhow::{Result, bail};
+use lcc_transcode::{Transcoder, batch};
+use tempfile::TempDir;
+
+/// A fake transcoder that copies input's bytes to the output.
+/// Files whose name contains "bad" will write half an output then fails.
+struct FakeTranscoder;
+
+impl Transcoder for FakeTranscoder {
+    fn extension(&self) -> &str {
+        "out"
+    }
+
+    fn transcode(&self, input: &Path, output: &Path) -> Result<()> {
+        if input.to_string_lossy().contains("bad") {
+            fs::write(output, "half")?;
+            bail!("fake failure");
+        }
+        fs::copy(input, output)?;
+        Ok(())
+    }
+}
+
+/// Creates a file and its missing parent directory
+fn touch(path: &Path, content: &str) {
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, content).unwrap();
+}
+
+#[test]
+fn keeps_folder_structure() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("Artist/Album/01.flac"), "one");
+    touch(&input.path().join("Artist/Album/CD2/01.flac"), "two");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("Artist/Album/01.out")).unwrap(),
+        "one"
+    );
+    assert_eq!(
+        fs::read_to_string(output.path().join("Artist/Album/CD2/01.out")).unwrap(),
+        "two"
+    );
+}
+
+#[test]
+fn only_transcode_flac() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.flac"), "audio");
+    touch(&input.path().join("cover.jpg"), "image");
+    touch(&input.path().join("notes.txt"), "text");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert!(output.path().join("01.out").exists());
+    assert!(!output.path().join("cover.out").exists());
+    assert!(!output.path().join("notes.out").exists());
+}
+
+#[test]
+fn skips_existing_outputs() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.flac"), "new");
+    touch(&output.path().join("01.out"), "old");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("01.out")).unwrap(),
+        "old"
+    );
+}
+
+#[test]
+fn failure_does_not_stop_the_rest() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.flac"), "one");
+    touch(&input.path().join("02-bad.flac"), "broken");
+    touch(&input.path().join("03.flac"), "three");
+
+    let result = batch(&FakeTranscoder, input.path(), output.path());
+
+    let err = result.unwrap_err();
+    assert_eq!(err.to_string(), "1 of 3 job(s) failed");
+    assert!(output.path().join("01.out").exists());
+    assert!(output.path().join("03.out").exists());
+}
+
+#[test]
+fn removes_partial_output_on_failure() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("bad.flac"), "broken");
+
+    let _ = batch(&FakeTranscoder, input.path(), output.path());
+
+    assert!(!output.path().join("bad.out").exists());
+}

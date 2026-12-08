@@ -8,6 +8,7 @@ opus = ["dep:opusenc"]
 
 [dependencies]
 anyhow = "1"
+lofty = "0.25.5"
 log = "0.4.35"
 opusenc = { version = "0.3.1", features = ["encoder-options"], optional = true }
 symphonia = { version = "0.6.1", default-features = true, features = [

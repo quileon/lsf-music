@@ -1,0 +1,108 @@
+use std::{
+    io::{Read, Seek},
+    path::Path,
+};
+
+use anyhow::{Context, Result, bail};
+use lofty::{
+    config::ParseOptions,
+    file::AudioFile,
+    flac::FlacFile,
+    ogg::OggPictureStorage,
+    picture::{Picture, PictureType},
+    probe::Probe,
+};
+
+/// Vorbis comment keys that will be carried over (whitelisted). Everything else is dropped
+const KEEP: &[&str] = &[
+    // Main
+    "TITLE",
+    "ARTIST",
+    "ARTISTS",
+    "ARTISTSORT",
+    "ALBUM",
+    "ALBUMARTIST",
+    "ALBUMARTISTSORT",
+    "TRACKNUMBER",
+    "TRACKTOTAL",
+    "DISCNUMBER",
+    "DISCTOTAL",
+    "DATE",
+    "ORIGINALDATE",
+    "GENRE",
+    "COMMENT",
+    "CATALOGNUMBER",
+    "RELEASETYPE",
+    "MUSICBRAINZ_TRACKID",
+    "MUSICBRAINZ_RELEASETRACKID",
+    "MUSICBRAINZ_ALBUMID",
+    "MUSICBRAINZ_ARTISTID",
+    "MUSICBRAINZ_ALBUMARTISTID",
+    "MUSICBRAINZ_RELEASEGROUPID",
+    // Loudness
+    "REPLAYGAIN_TRACK_GAIN",
+    "REPLAYGAIN_TRACK_PEAK",
+    "REPLAYGAIN_ALBUM_GAIN",
+    "REPLAYGAIN_ALBUM_PEAK",
+    // Navidrome
+    "ISRC",
+    "MEDIA",
+];
+
+/// Returns the pair of Vorbis comment if the key is whitelisted. Vorbis keys are case-insensitive
+fn keep_metadata(key: &str, value: &str) -> Option<(String, String)> {
+    let key = key.to_ascii_uppercase();
+    KEEP.contains(&key.as_str())
+        .then(|| (key, value.to_string()))
+}
+
+/// Returns the front cover from the list of pictures. Returns the first entry if not exist
+fn pick_cover(pictures: &[&Picture]) -> Option<Picture> {
+    pictures
+        .iter()
+        .find(|p| p.pic_type() == PictureType::CoverFront)
+        .or_else(|| pictures.first())
+        .map(|p| (*p).clone())
+}
+
+/// Decoded metadata of an audio
+pub struct Metadata {
+    /// List of metadata comments on an audio
+    pub comments: Vec<(String, String)>,
+    /// The cover that is used on the audio
+    pub cover: Option<Picture>,
+}
+
+impl Metadata {
+    pub fn read(path: &Path) -> Result<Self> {
+        Self::read_any(path).context("failed to read tags")
+    }
+
+    fn read_any(path: &Path) -> Result<Self> {
+        let probed_file = Probe::open(path)?.guess_file_type()?;
+
+        match probed_file.file_type() {
+            Some(lofty::file::FileType::Flac) => Self::read_flac(probed_file.into_inner()),
+            other => bail!("unsupported format for tags ({other:?})"),
+        }
+    }
+
+    fn read_flac(mut reader: impl Read + Seek) -> Result<Self> {
+        let flac = FlacFile::read_from(&mut reader, ParseOptions::default())
+            .context("invalid FLAC file")?;
+
+        let comments: Vec<(String, String)> = match flac.vorbis_comments() {
+            Some(vc) => vc
+                .items()
+                .filter_map(|(k, v)| keep_metadata(k, v))
+                .collect(),
+            None => Vec::new(),
+        };
+        let pictures: Vec<&Picture> = flac.pictures().iter().map(|(p, _)| p).collect();
+
+        Ok(Self {
+            comments,
+            cover: pick_cover(&pictures),
+        })
+    }
+}

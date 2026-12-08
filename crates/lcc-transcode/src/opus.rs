@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use log::warn;
 use opusenc::{Comments, Encoder, MappingFamily};
 
-use crate::{Transcoder, decoder};
+use crate::{Transcoder, decoder, metadata::Metadata};
 
 #[derive(Default)]
 pub struct Opus {
@@ -35,7 +35,25 @@ impl Transcoder for Opus {
         "opus"
     }
     fn transcode(&self, input: &Path, output: &Path) -> Result<()> {
-        // Step 1: Get the interleaved f32 PCM.
+        // Step 1: Get the metadata.
+        let metadata = Metadata::read(input)?;
+        let mut comments = Comments::create();
+        for (key, value) in &metadata.comments {
+            comments
+                .add_string(format!("{key}={value}"))
+                .with_context(|| format!("failed to add tag {key}"))?;
+        }
+        if let Some(cover) = &metadata.cover {
+            comments
+                .add_picture_from_memory(
+                    cover.data(),
+                    opusenc::PictureType::FrontCover,
+                    None::<&[u8]>,
+                )
+                .context("failed to add cover")?;
+        }
+
+        // Step 2: Get the interleaved f32 PCM.
         let pcm = decoder::decode(input)?;
         if pcm.channels == 0 || pcm.channels > 2 {
             bail!(
@@ -43,9 +61,6 @@ impl Transcoder for Opus {
                 pcm.channels
             )
         }
-
-        // Step 2: Tags (TODO!).
-        let comments = Comments::create();
 
         // Step 3: Create the encoder.
         // Luckily, opusenc resamples to 48kHz automatically.
@@ -81,6 +96,7 @@ impl Transcoder for Opus {
             None => warn!("unknown source bit depth, leaving LSB depth at its default"),
         }
 
+        // Step 5: Encode
         encoder
             .write_float(&pcm.samples)
             .context("failed to encode")?;

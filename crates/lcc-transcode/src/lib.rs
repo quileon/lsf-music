@@ -10,6 +10,7 @@ use walkdir::WalkDir;
 pub mod decoder;
 #[cfg(feature = "opus")]
 pub mod opus;
+pub mod metadata;
 
 /// The requirement for codec to transcode a single file.
 ///

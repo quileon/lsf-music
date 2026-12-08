@@ -21,6 +21,13 @@ and the binary owns all CLI types, with Cargo features gating each format.
 - [x] Logging: `log` in libraries, `env_logger` in the binary, `-v`/`-vv` (`ArgAction::Count`, global)
 - [x] Batch continues on per-file errors (`run_job`, `error!` + count, fail at the end, partial output removed)
 - [x] Opus encoder (step 9), moved before tests
+- [x] Tags and cover for FLAC input (`metadata.rs`): content probe with lofty, raw Vorbis comments
+      filtered by the `KEEP` string whitelist (chosen against Navidrome's tag mapping), front cover
+      copied as-is via `add_picture_from_memory` (description must be `None`: opusenc 0.3.1 bug)
+- [ ] `Pcm::decode` as an associated function, to match `Metadata::read`
+- [ ] ALAC input: `.m4a` in `batch`, reject lossy codecs (AAC) in the decoder, `FileType::Mp4` arm
+      in `metadata.rs` via lofty's generic `ItemKey` -> Vorbis mapping
+- [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
 - [ ] Tests, written once the encoder's output is known: `batch` (temp dir + fake `Transcoder`)
       and encoder properties via `lofty` as a dev-dependency (rate, channels, duration, tags).
       No byte-exact hashes. Maybe later: decode the Opus back and compare PCM similarity
@@ -33,13 +40,13 @@ Decoding and tag reading are shared by every codec, so they live outside the `op
 - `decode.rs` (always compiled): `symphonia` 0.6 (features: flac, alac, isomp4). It opens any
   supported input and yields the spec (rate, channels, bit depth) plus interleaved `f32` blocks.
   Opus *input* isn't supported by symphonia; that needs a libopus decoder later (low priority).
-- `tags.rs` (LATER, not now): `lofty` reads tags and pictures from FLAC, MP4/ALAC and Opus into
+- `metadata.rs` (done for FLAC): `lofty` reads tags and pictures from FLAC, MP4/ALAC and Opus into
   generic items, mapped to Vorbis comment keys for Opus/FLAC output. Until then, `Comments::create()` stays empty.
 - `opus.rs` (`opus` feature): `opus = ["dep:opusenc"]`, with `opusenc` built with
   `features = ["encoder-options"]`. System library `libopusenc` (installed, 0.3); it resamples internally.
 
 `Opus::transcode`:
-1. Tags and cover from `tags.rs` go into `opusenc::Comments` (`add_string`, `add_picture_from_memory`).
+1. Tags and cover from `metadata.rs` go into `opusenc::Comments` (`add_string`, `add_picture_from_memory`).
 2. Open the input with `decode.rs` to get the rate, channels and bits.
 3. `Encoder::create_file(output, &comments, rate, channels, MappingFamily::MonoStereo)`, then
    `set_bitrate(self.bitrate_kbps * 1000)`, `set_serialno(fixed)`, `set_lsb_depth(bits)`.

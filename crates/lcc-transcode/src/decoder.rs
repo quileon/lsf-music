@@ -10,6 +10,7 @@ use symphonia::core::meta::MetadataOptions;
 use symphonia::default::{get_codecs, get_probe};
 
 /// Decoded PCM of an audio, an interleaved f32 samples (L R L R)
+#[derive(Debug)]
 pub struct Pcm {
     pub samples: Vec<f32>,
     pub rate: u32,

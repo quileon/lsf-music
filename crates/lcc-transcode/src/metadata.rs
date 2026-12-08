@@ -20,9 +20,12 @@ const KEEP: &[&str] = &[
     "ARTIST",
     "ARTISTS",
     "ARTISTSORT",
+    "ARTISTSSORT",
     "ALBUM",
     "ALBUMARTIST",
+    "ALBUMARTISTS",
     "ALBUMARTISTSORT",
+    "ALBUMARTISTSSORT",
     "TRACKNUMBER",
     "TRACKTOTAL",
     "DISCNUMBER",
@@ -66,6 +69,7 @@ fn pick_cover(pictures: &[&Picture]) -> Option<Picture> {
 }
 
 /// Decoded metadata of an audio
+#[derive(Debug)]
 pub struct Metadata {
     /// List of metadata comments on an audio
     pub comments: Vec<(String, String)>,

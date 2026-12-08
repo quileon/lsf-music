@@ -33,15 +33,16 @@ and the binary owns all CLI types, with Cargo features gating each format.
 - [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
 - [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole
       file into RAM (`write_float` per packet)
-- [ ] Tests, written once the encoder's output is known: `batch` (temp dir + fake `Transcoder`)
-      and encoder properties via `lofty` as a dev-dependency (rate, channels, duration, tags).
-      No byte-exact hashes. Maybe later: decode the Opus back and compare PCM similarity
-      (needs an Opus decoder, delay/pre-skip alignment and a tolerance; skip it if it gets hard)
-
-## Encoder pipeline (chosen: libopusenc via the `opusenc` crate)
-
-Decoding and tag reading are shared by every codec, so they live outside the `opus` feature:
-
+- [ ] Tests (`cargo test --workspace`):
+  - [x] `tests/batch.rs`: fake `Transcoder` + `tempfile` (structure, .flac filter, skip existing,
+        continue on failure, partial output removed)
+  - [x] `tests/metadata.rs`: fixtures from `tests/fixtures/make.sh` (Shelter tag set, covers,
+        no tags, bad files)
+  - [ ] `tests/opus.rs`: end to end on a fixture (48 kHz, channels, duration, tags, cover)
+- [ ] Tag aliases in `metadata.rs`, before the `KEEP` filter: `TOTALTRACKS` -> `TRACKTOTAL`,
+      `TOTALDISCS` -> `DISCTOTAL`, `ORIGINALYEAR` -> `ORIGINALDATE`, each used only when the
+      preferred key is missing (files tagged by tools other than Picard write only one spelling).
+      Needs a fixture with only the alternative spellings, plus a test
 - `decode.rs` (always compiled): `symphonia` 0.6 (features: flac, alac, isomp4). It opens any
   supported input and yields the spec (rate, channels, bit depth) plus interleaved `f32` blocks.
   Opus *input* isn't supported by symphonia; that needs a libopus decoder later (low priority).

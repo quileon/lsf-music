@@ -39,6 +39,10 @@ make_tone tagged.flac
 metaflac --import-tags-from=tags.txt --set-tag="comment=lowercase key" tagged.flac
 metaflac --import-picture-from="${FRONT}||||front.jpg" tagged.flac
 
+# aliases.flac: a music with alternative spellings, lowercase key
+make_tone aliases.flac
+metaflac --set-tag="totaltracks=12" --set-tag="TOTALDISCS=2" --set-tag="ORIGINALYEAR=2016" aliases.flac
+
 # plain.flac: no tags, no pictures
 make_tone plain.flac
 

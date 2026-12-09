@@ -52,12 +52,14 @@ const KEEP: &[&str] = &[
     "MEDIA",
 ];
 
-/// Returns the pair of Vorbis comment if the key is whitelisted. Vorbis keys are case-insensitive
-fn keep_metadata(key: &str, value: &str) -> Option<(String, String)> {
-    let key = key.to_ascii_uppercase();
-    KEEP.contains(&key.as_str())
-        .then(|| (key, value.to_string()))
-}
+/// Alternative comment keys that means the same thing.
+/// - Left side indicate alias.
+/// - Right side indicate the recommended keys.
+const ALIASES: &[(&str, &str)] = &[
+    ("TOTALTRACKS", "TRACKTOTAL"),
+    ("TOTALDISCS", "DISCTOTAL"),
+    ("ORIGINALYEAR", "ORIGINALDATE"),
+];
 
 /// Returns the front cover from the list of pictures. Returns the first entry if not exist
 fn pick_cover(pictures: &[&Picture]) -> Option<Picture> {
@@ -66,6 +68,36 @@ fn pick_cover(pictures: &[&Picture]) -> Option<Picture> {
         .find(|p| p.pic_type() == PictureType::CoverFront)
         .or_else(|| pictures.first())
         .map(|p| (*p).clone())
+}
+
+/// Rename each alternative comment key into the preferred key, but only if the preferred key is missing.
+/// If both exist, then nothing is done.
+fn resolve_aliases(comments: &mut [(String, String)]) {
+    for (alias, preferred) in ALIASES {
+        if comments.iter().any(|(key, _)| key == preferred) {
+            continue;
+        }
+        for (key, _) in comments.iter_mut() {
+            if key == alias {
+                *key = preferred.to_string();
+            }
+        }
+    }
+}
+
+/// Clean all vorbis comment keys
+/// Uppercase the keys, remove unused aliases, and filter the keys
+fn clean_comments<'a>(items: impl Iterator<Item = (&'a str, &'a str)>) -> Vec<(String, String)> {
+    let mut comments: Vec<(String, String)> = items
+        .map(|(key, value)| (key.to_ascii_uppercase(), value.to_string()))
+        .collect();
+
+    resolve_aliases(&mut comments);
+
+    comments
+        .into_iter()
+        .filter(|(key, _)| KEEP.contains(&key.as_str()))
+        .collect()
 }
 
 /// Decoded metadata of an audio
@@ -96,10 +128,7 @@ impl Metadata {
             .context("invalid FLAC file")?;
 
         let comments: Vec<(String, String)> = match flac.vorbis_comments() {
-            Some(vc) => vc
-                .items()
-                .filter_map(|(k, v)| keep_metadata(k, v))
-                .collect(),
+            Some(vc) => clean_comments(vc.items()),
             None => Vec::new(),
         };
         let pictures: Vec<&Picture> = flac.pictures().iter().map(|(p, _)| p).collect();

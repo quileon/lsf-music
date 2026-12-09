@@ -76,6 +76,7 @@ fn keeps_one_spelling_of_duplicates() {
 
     assert_eq!(values(&metadata, "TRACKTOTAL"), ["1"]);
     assert_eq!(values(&metadata, "DISCTOTAL"), ["1"]);
+    assert_eq!(values(&metadata, "ORIGINALDATE"), ["2016-08-11"]);
     assert!(values(&metadata, "TOTALTRACKS").is_empty());
     assert!(values(&metadata, "TOTALDISCS").is_empty());
     assert!(values(&metadata, "ORIGINALYEAR").is_empty());
@@ -86,6 +87,18 @@ fn uppercases_keys() {
     let metadata = Metadata::read(&fixture("tagged.flac")).unwrap();
 
     assert_eq!(values(&metadata, "COMMENT"), ["lowercase key"]);
+}
+
+#[test]
+fn rename_aliases_when_preferred_key_is_missing() {
+    let metadata = Metadata::read(&fixture("aliases.flac")).unwrap();
+
+    assert_eq!(values(&metadata, "TRACKTOTAL"), ["12"]);
+    assert_eq!(values(&metadata, "DISCTOTAL"), ["2"]);
+    assert_eq!(values(&metadata, "ORIGINALDATE"), ["2016"]);
+    assert!(values(&metadata, "TOTALTRACKS").is_empty());
+    assert!(values(&metadata, "TOTALDISCS").is_empty());
+    assert!(values(&metadata, "ORIGINALYEAR").is_empty());
 }
 
 #[test]

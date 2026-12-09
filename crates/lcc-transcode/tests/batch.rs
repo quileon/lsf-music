@@ -1,8 +1,12 @@
+mod common;
+
 use std::{fs, path::Path};
 
 use anyhow::{Result, bail};
 use lcc_transcode::{Transcoder, batch};
 use tempfile::TempDir;
+
+use crate::common::touch;
 
 /// A fake transcoder that copies input's bytes to the output.
 /// Files whose name contains "bad" will write half an output then fails.
@@ -21,12 +25,6 @@ impl Transcoder for FakeTranscoder {
         fs::copy(input, output)?;
         Ok(())
     }
-}
-
-/// Creates a file and its missing parent directory
-fn touch(path: &Path, content: &str) {
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, content).unwrap();
 }
 
 #[test]

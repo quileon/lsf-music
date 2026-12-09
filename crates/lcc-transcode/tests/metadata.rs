@@ -1,34 +1,10 @@
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+mod common;
 
 use lcc_transcode::metadata::Metadata;
 use lofty::picture::PictureType;
 use tempfile::TempDir;
 
-/// Path to a file in tests/fixtures
-fn fixture(name: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
-        .join(name)
-}
-
-/// Get every value in metadata comment associated with a key, in order
-fn values<'a>(metadata: &'a Metadata, key: &str) -> Vec<&'a str> {
-    metadata
-        .comments
-        .iter()
-        .filter(|(k, _)| k == key)
-        .map(|(_, v)| v.as_str())
-        .collect()
-}
-
-/// Creates a file and its missing parent directory
-fn touch(path: &Path, content: &str) {
-    fs::create_dir_all(path.parent().unwrap()).unwrap();
-    fs::write(path, content).unwrap();
-}
+use crate::common::{fixture, touch, values};
 
 #[test]
 fn keeps_whitelisted_tags() {

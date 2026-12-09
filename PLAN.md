@@ -33,7 +33,7 @@ and the binary owns all CLI types, with Cargo features gating each format.
 - [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
 - [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole
       file into RAM (`write_float` per packet)
-- [ ] Tests (`cargo test --workspace`):
+- [ ] Tests (`cargo test --workspace`; `-p lcc-transcode` alone skips Opus tests unless `--features opus`):
   - [x] `tests/batch.rs`: fake `Transcoder` + `tempfile` (structure, .flac filter, skip existing,
         continue on failure, partial output removed)
   - [x] `tests/metadata.rs`: fixtures from `tests/fixtures/make.sh` (Shelter tag set, covers,

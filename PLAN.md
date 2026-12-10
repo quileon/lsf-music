@@ -25,7 +25,7 @@ and the binary owns all CLI types, with Cargo features gating each format.
       filtered by the `KEEP` string whitelist (chosen against Navidrome's tag mapping), front cover
       copied as-is via `add_picture_from_memory` (description must be `None`: opusenc 0.3.1 bug)
 - [x] `Pcm::decode` as an associated function, to match `Metadata::read`
-- [ ] Atomic output in `run_job`: transcode into `<output>.opus.part`, `fs::rename` on success,
+- [x] Atomic output in `run_job`: transcode into `<output>.opus.part`, `fs::rename` on success,
       remove the `.part` on error. Today a killed run (Ctrl+C) leaves a half `.opus` that `batch`
       then skips forever as "already exists"
 - [ ] ALAC input: `.m4a` in `batch`, reject lossy codecs (AAC) in the decoder, `FileType::Mp4` arm

@@ -90,10 +90,13 @@ fn run_job(t: &dyn Transcoder, job: &Job) -> Result<()> {
                 fs::create_dir_all(parent)?;
             }
             info!("transcode {} -> {}", input.display(), output.display());
-            if let Err(e) = t.transcode(input, output) {
-                let _ = fs::remove_file(output);
+            let output_temp = output.with_added_extension("part");
+            if let Err(e) = t.transcode(input, &output_temp) {
+                let _ = fs::remove_file(&output_temp);
                 return Err(e.context(format!("failed to transcode {}", input.display())));
             }
+            fs::rename(&output_temp, output)
+                .with_context(|| format!("failed to rename {}", output_temp.display()))?;
         }
     }
 

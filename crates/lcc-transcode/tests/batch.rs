@@ -105,5 +105,38 @@ fn removes_partial_output_on_failure() {
 
     let _ = batch(&FakeTranscoder, input.path(), output.path());
 
-    assert!(!output.path().join("bad.out").exists());
+    assert!(!output.path().join("bad.out.part").exists());
+}
+
+#[test]
+fn leaves_no_part_file_on_success() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.flac"), "one");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("01.out")).unwrap(),
+        "one"
+    );
+    assert!(!output.path().join("01.out.part").exists());
+}
+
+#[test]
+fn redoes_a_file_left_unfinished_by_an_earlier_run() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.flac"), "one");
+    touch(&output.path().join("01.out.part"), "half");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("01.out")).unwrap(),
+        "one"
+    );
+    assert!(!output.path().join("01.out.part").exists());
 }

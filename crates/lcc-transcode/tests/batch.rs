@@ -106,6 +106,7 @@ fn removes_partial_output_on_failure() {
     let _ = batch(&FakeTranscoder, input.path(), output.path());
 
     assert!(!output.path().join("bad.out.part").exists());
+    assert!(!output.path().join("bad.out").exists());
 }
 
 #[test]

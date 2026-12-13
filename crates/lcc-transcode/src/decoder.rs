@@ -1,15 +1,25 @@
-use anyhow::{Context, Result};
-use log::warn;
-use std::fs::File;
-use std::path::Path;
-use symphonia::core::codecs::audio::AudioDecoderOptions;
-use symphonia::core::formats::probe::Hint;
-use symphonia::core::formats::{FormatOptions, TrackType};
-use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
-use symphonia::core::meta::MetadataOptions;
-use symphonia::default::{get_codecs, get_probe};
+use std::{fs::File, path::Path};
 
-/// Decoded PCM of an audio, an interleaved f32 samples (L R L R)
+use anyhow::{Context, Result, bail};
+use log::warn;
+use symphonia::{
+    core::{
+        codecs::audio::{
+            AudioCodecId, AudioDecoderOptions,
+            well_known::{CODEC_ID_ALAC, CODEC_ID_FLAC},
+        },
+        errors::Error as SymphoniaError,
+        formats::{FormatOptions, TrackType, probe::Hint},
+        io::{MediaSourceStream, MediaSourceStreamOptions},
+        meta::MetadataOptions,
+    },
+    default::{get_codecs, get_probe},
+};
+
+/// Accepted codecs as that can be converted to PCM.
+const ACCEPTED_CODEC: &[AudioCodecId] = &[CODEC_ID_FLAC, CODEC_ID_ALAC];
+
+/// Decoded PCM of an audio, an interleaved f32 samples (L R L R).
 #[derive(Debug)]
 pub struct Pcm {
     pub samples: Vec<f32>,
@@ -52,6 +62,11 @@ impl Pcm {
             .and_then(|p| p.audio())
             .context("no codec is available for this track")?;
 
+        // Check if this codec is supported
+        if !ACCEPTED_CODEC.contains(&params.codec) {
+            bail!("this codec is not supported (codec id {})", params.codec);
+        }
+
         // Get more details of the track from its codec parameters
         let rate = params.sample_rate.context("unknown sample rate")?;
         let channels = params
@@ -84,7 +99,7 @@ impl Pcm {
                     audio.copy_to_vec_interleaved(&mut block);
                     samples.extend_from_slice(&block);
                 }
-                Err(symphonia::core::errors::Error::DecodeError(e)) => {
+                Err(SymphoniaError::DecodeError(e)) => {
                     warn!("{}: skipping damaged packet: {e}", path.display())
                 }
                 Err(e) => return Err(e).context("failed to decode"),

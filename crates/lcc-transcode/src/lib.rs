@@ -12,6 +12,10 @@ pub mod metadata;
 #[cfg(feature = "opus")]
 pub mod opus;
 
+/// File extensions that will get queued by `batch` to get transcoded.
+/// .m4a here is for ALAC, inputting AAC will gives an error on `decoder.rs`.
+const TRANSCODE_EXTENSIONS: &[&str] = &["flac", "m4a"];
+
 /// The requirement for codec to transcode a single file.
 ///
 /// - `extension` method returns the extension of current codec.
@@ -40,7 +44,11 @@ pub fn batch(t: &dyn Transcoder, input_dir: &Path, output_dir: &Path) -> Result<
         }
 
         let input = entry.path();
-        if !input.extension().is_some_and(|ext| ext == "flac") {
+        if !input
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| TRANSCODE_EXTENSIONS.contains(&ext))
+        {
             continue;
         }
 

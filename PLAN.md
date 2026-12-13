@@ -28,7 +28,7 @@ and the binary owns all CLI types, with Cargo features gating each format.
 - [x] Atomic output in `run_job`: transcode into `<output>.opus.part`, `fs::rename` on success,
       remove the `.part` on error. Today a killed run (Ctrl+C) leaves a half `.opus` that `batch`
       then skips forever as "already exists"
-- [ ] ALAC input: `.m4a` in `batch`, reject lossy codecs (AAC) in the decoder, `FileType::Mp4` arm
+- [x] ALAC input: `.m4a` in `batch`, reject lossy codecs (AAC) in the decoder, `FileType::Mp4` arm
       in `metadata.rs` via lofty's generic `ItemKey` -> Vorbis mapping
 - [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
 - [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole

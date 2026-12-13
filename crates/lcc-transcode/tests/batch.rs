@@ -48,17 +48,19 @@ fn keeps_folder_structure() {
 }
 
 #[test]
-fn only_transcode_flac() {
+fn only_transcode_supported_extensions() {
     let input = TempDir::new().unwrap();
     let output = TempDir::new().unwrap();
 
     touch(&input.path().join("01.flac"), "audio");
+    touch(&input.path().join("02.m4a"), "audio");
     touch(&input.path().join("cover.jpg"), "image");
     touch(&input.path().join("notes.txt"), "text");
 
     batch(&FakeTranscoder, input.path(), output.path()).unwrap();
 
     assert!(output.path().join("01.out").exists());
+    assert!(output.path().join("02.out").exists());
     assert!(!output.path().join("cover.out").exists());
     assert!(!output.path().join("notes.out").exists());
 }

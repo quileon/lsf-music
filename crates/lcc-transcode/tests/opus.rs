@@ -42,7 +42,7 @@ fn output_is_valid_opus() {
 #[test]
 fn carries_over_the_kept_tags() {
     let opus = transcode("tagged.flac");
-    let flac_metadata = Metadata::read(&fixture("tagged.flac")).unwrap().comments;
+    let expected_metadata = Metadata::read(&fixture("tagged.flac")).unwrap().comments;
 
     let actual: Vec<(String, String)> = opus
         .vorbis_comments()
@@ -50,13 +50,13 @@ fn carries_over_the_kept_tags() {
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
 
-    assert_eq!(actual, flac_metadata);
+    assert_eq!(actual, expected_metadata);
 }
 
 #[test]
 fn carries_over_the_cover() {
     let opus = transcode("tagged.flac");
-    let flac_cover = Metadata::read(&fixture("tagged.flac"))
+    let expected_cover = Metadata::read(&fixture("tagged.flac"))
         .unwrap()
         .cover
         .unwrap();
@@ -66,7 +66,7 @@ fn carries_over_the_cover() {
 
     let (cover, _) = &pictures[0];
     assert_eq!(cover.pic_type(), PictureType::CoverFront);
-    assert_eq!(cover.data(), flac_cover.data());
+    assert_eq!(cover.data(), expected_cover.data());
 }
 
 #[test]
@@ -75,4 +75,20 @@ fn file_without_tags_gives_empty_metadata() {
 
     assert_eq!(opus.vorbis_comments().items().len(), 0);
     assert!(opus.vorbis_comments().pictures().is_empty());
+}
+
+#[test]
+fn transcodes_alac_with_its_tags_and_cover() {
+    let opus = transcode("alac.m4a");
+    let expected_metadata = Metadata::read(&fixture("alac.m4a")).unwrap().comments;
+
+    let actual: Vec<(String, String)> = opus
+        .vorbis_comments()
+        .items()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+
+    assert_eq!(opus.properties().channels(), 2);
+    assert_eq!(actual, expected_metadata);
+    assert_eq!(opus.vorbis_comments().pictures().len(), 1);
 }

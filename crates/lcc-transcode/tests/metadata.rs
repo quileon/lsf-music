@@ -134,6 +134,38 @@ fn file_without_tags_is_empty() {
 }
 
 #[test]
+fn reads_mp4_tags_with_vorbis_name() {
+    let metadata = Metadata::read(&fixture("alac.m4a")).unwrap();
+
+    assert_eq!(values(&metadata, "TITLE"), ["Shelter"]);
+    assert_eq!(
+        values(&metadata, "ALBUMARTIST"),
+        ["Porter Robinson & Madeon"]
+    );
+    assert_eq!(values(&metadata, "DATE"), ["2016-08-12"]);
+    assert_eq!(values(&metadata, "TRACKNUMBER"), ["1"]);
+    assert_eq!(values(&metadata, "TRACKTOTAL"), ["12"]);
+    assert_eq!(values(&metadata, "DISCNUMBER"), ["1"]);
+    assert_eq!(values(&metadata, "DISCTOTAL"), ["2"]);
+    assert!(values(&metadata, "COPYRIGHT").is_empty());
+}
+
+#[test]
+fn reads_mp4_cover() {
+    let metadata = Metadata::read(&fixture("alac.m4a")).unwrap();
+
+    assert!(metadata.cover.is_some_and(|cover| !cover.data().is_empty()));
+}
+
+#[test]
+fn mp4_without_tags_is_empty() {
+    let metadata = Metadata::read(&fixture("plain.m4a")).unwrap();
+
+    assert!(metadata.comments.is_empty());
+    assert!(metadata.cover.is_none());
+}
+
+#[test]
 fn rejects_unknown_format() {
     let input = TempDir::new().unwrap();
     let path = input.path().join("notes.txt");

@@ -30,6 +30,13 @@ and the binary owns all CLI types, with Cargo features gating each format.
       then skips forever as "already exists"
 - [x] ALAC input: `.m4a` in `batch`, reject lossy codecs (AAC) in the decoder, `FileType::Mp4` arm
       in `metadata.rs` via lofty's generic `ItemKey` -> Vorbis mapping
+- [x] Copy jobs: `batch` queues `Job::Copy` for lyrics sidecars (`.lrc`, `.elrc`, `.ttml`, `.srt`,
+      `.yaml`, `.yml`) and folder images (`.jpg`, `.jpeg`, `.png`), same name and relative path,
+      skipped if the output exists, written via `.part` + rename. Navidrome finds lyrics by audio name
+      + extension (`LyricsPriority`). Left out on purpose: `.cue`/`.log` (describe the lossless files),
+      `.txt`, and embedded `LYRICS`/`UNSYNCEDLYRICS` tags (one line in `KEEP` if ever wanted)
+- [ ] Later idea: if the GUI tagger needs generic tag read/write, move it into an `lcc-metadata` crate;
+      `lcc-transcode` keeps only the carry-over policy (`KEEP`, `ALIASES`, `pick_cover`)
 - [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
 - [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole
       file into RAM (`write_float` per packet)

@@ -54,19 +54,59 @@ fn only_transcode_supported_extensions() {
 
     touch(&input.path().join("01.flac"), "audio");
     touch(&input.path().join("02.m4a"), "audio");
-    touch(&input.path().join("cover.jpg"), "image");
     touch(&input.path().join("notes.txt"), "text");
+    touch(&input.path().join("rip.log"), "log");
 
     batch(&FakeTranscoder, input.path(), output.path()).unwrap();
 
     assert!(output.path().join("01.out").exists());
     assert!(output.path().join("02.out").exists());
-    assert!(!output.path().join("cover.out").exists());
     assert!(!output.path().join("notes.out").exists());
+    assert!(!output.path().join("notes.txt").exists());
+    assert!(!output.path().join("rip.out").exists());
+    assert!(!output.path().join("rip.log").exists());
 }
 
 #[test]
-fn skips_existing_outputs() {
+fn copies_supported_sidecar_files_as_they_are() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("Album/01.flac"), "audio");
+    touch(&input.path().join("Album/01.lrc"), "lyrics");
+    touch(&input.path().join("Album/cover.jpg"), "image");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("Album/01.lrc")).unwrap(),
+        "lyrics"
+    );
+    assert_eq!(
+        fs::read_to_string(output.path().join("Album/cover.jpg")).unwrap(),
+        "image"
+    );
+    assert!(!output.path().join("Album/01.lrc.part").exists());
+}
+
+#[test]
+fn skips_existing_copies() {
+    let input = TempDir::new().unwrap();
+    let output = TempDir::new().unwrap();
+
+    touch(&input.path().join("01.lrc"), "new");
+    touch(&output.path().join("01.lrc"), "old");
+
+    batch(&FakeTranscoder, input.path(), output.path()).unwrap();
+
+    assert_eq!(
+        fs::read_to_string(output.path().join("01.lrc")).unwrap(),
+        "old"
+    );
+}
+
+#[test]
+fn skips_existing_transcoded_outputs() {
     let input = TempDir::new().unwrap();
     let output = TempDir::new().unwrap();
 

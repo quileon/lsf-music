@@ -10,7 +10,6 @@ use lofty::{
     ogg::{OggPictureStorage, OpusFile},
     picture::PictureType,
 };
-use opusenc::Comments;
 use tempfile::TempDir;
 
 use crate::common::fixture;

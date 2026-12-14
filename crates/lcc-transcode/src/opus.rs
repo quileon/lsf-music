@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use log::warn;
+use log::{debug, warn};
 use opusenc::{Comments, Encoder, MappingFamily};
 
 use crate::{Transcoder, decoder::Pcm, metadata::Metadata};
@@ -103,7 +103,7 @@ impl Transcoder for Opus {
             Some(bits) => encoder
                 .set_lsb_depth(bits.clamp(8, 24) as i32)
                 .context("failed to set LSB depth")?,
-            None => warn!("unknown source bit depth, leaving LSB depth at its default"),
+            None => debug!("unknown source bit depth, leaving LSB depth at its default"),
         }
 
         // Step 5: Encode

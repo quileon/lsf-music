@@ -18,7 +18,9 @@ and the binary owns all CLI types, with Cargo features gating each format.
 
 ## Next phase
 
-- [x] Logging: `log` in libraries, `env_logger` in the binary, `-v`/`-vv` (`ArgAction::Count`, global)
+- [x] Logging: `log` in libraries, `env_logger` in the binary, `-v`/`-vv` (`ArgAction::Count`, global).
+      Our crates follow `-v`; other crates stay at Warn until `-vv`; symphonia's harmless "skipped N bytes
+      of junk" (`symphonia_core::formats::probe`) only shows at `-vv`; `RUST_LOG` still overrides
 - [x] Batch continues on per-file errors (`run_job`, `error!` + count, fail at the end, partial output removed)
 - [x] Opus encoder (step 9), moved before tests
 - [x] Tags and cover for FLAC input (`metadata.rs`): content probe with lofty, raw Vorbis comments

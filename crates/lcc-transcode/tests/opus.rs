@@ -10,6 +10,7 @@ use lofty::{
     ogg::{OggPictureStorage, OpusFile},
     picture::PictureType,
 };
+use opusenc::Comments;
 use tempfile::TempDir;
 
 use crate::common::fixture;
@@ -25,6 +26,15 @@ fn transcode(name: &str) -> OpusFile {
 
     let mut file = File::open(output_path).unwrap();
     OpusFile::read_from(&mut file, ParseOptions::default()).unwrap()
+}
+
+// Loudness tags are rewritten for Opus which removes ReplayGain tags.
+// This function removes ReplayGain tags for comparisons.
+fn without_loudness(comments: Vec<(String, String)>) -> Vec<(String, String)> {
+    comments
+        .into_iter()
+        .filter(|(key, _)| !key.starts_with("REPLAYGAIN_") && !key.starts_with("R128_"))
+        .collect()
 }
 
 #[test]
@@ -50,7 +60,10 @@ fn carries_over_the_kept_tags() {
         .map(|(k, v)| (k.to_string(), v.to_string()))
         .collect();
 
-    assert_eq!(actual, expected_metadata);
+    assert_eq!(
+        without_loudness(actual),
+        without_loudness(expected_metadata)
+    );
 }
 
 #[test]
@@ -91,4 +104,18 @@ fn transcodes_alac_with_its_tags_and_cover() {
     assert_eq!(opus.properties().channels(), 2);
     assert_eq!(actual, expected_metadata);
     assert_eq!(opus.vorbis_comments().pictures().len(), 1);
+}
+
+#[test]
+fn writes_r128_gains_instead_of_replaygain() {
+    let opus = transcode("tagged.flac");
+    let comments = opus.vorbis_comments();
+
+    assert_eq!(comments.get("R128_TRACK_GAIN"), Some("-4145"));
+    assert_eq!(comments.get("R128_ALBUM_GAIN"), Some("-4145"));
+    assert!(
+        comments
+            .items()
+            .all(|(key, _)| !key.starts_with("REPLAYGAIN"))
+    );
 }

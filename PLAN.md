@@ -37,7 +37,13 @@ and the binary owns all CLI types, with Cargo features gating each format.
       `.txt`, and embedded `LYRICS`/`UNSYNCEDLYRICS` tags (one line in `KEEP` if ever wanted)
 - [ ] Later idea: if the GUI tagger needs generic tag read/write, move it into an `lcc-metadata` crate;
       `lcc-transcode` keeps only the carry-over policy (`KEEP`, `ALIASES`, `pick_cover`)
-- [ ] Later: shrink covers to JPEG ~1000-1200 px (`image` crate); ReplayGain -> R128 conversion
+- [x] ReplayGain -> R128 (RFC 7845 §5.2.1): Opus output gets `R128_TRACK_GAIN`/`R128_ALBUM_GAIN`
+      (Q7.8, `(RG dB - 5) * 256`), converted RG wins over existing R128, all `REPLAYGAIN_*` dropped
+      (no peaks: unreliable for lossy). Only translates tags; measuring loudness is the GUI tagger's job
+- [ ] Deferred (decided 2026-12-14): cover shrinking. The CLI embeds/copies covers as they are;
+      choosing and resizing covers belongs to the GUI tagger (it writes the chosen cover into the
+      source file, the next transcode picks it up). If ever added here: a pure `cover::shrink(bytes,
+      max_px)` (`image` crate, keep small JPEGs byte-identical) behind an `Opus` option
 - [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole
       file into RAM (`write_float` per packet)
 - [x] Tests (`cargo test --workspace`; `-p lcc-transcode` alone skips Opus tests unless `--features opus`):

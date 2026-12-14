@@ -44,11 +44,14 @@ const KEEP: &[&str] = &[
     "MUSICBRAINZ_ARTISTID",
     "MUSICBRAINZ_ALBUMARTISTID",
     "MUSICBRAINZ_RELEASEGROUPID",
-    // Loudness
+    // Loudness (ReplayGain)
     "REPLAYGAIN_TRACK_GAIN",
     "REPLAYGAIN_TRACK_PEAK",
     "REPLAYGAIN_ALBUM_GAIN",
     "REPLAYGAIN_ALBUM_PEAK",
+    // Loudness (R128)
+    "R128_TRACK_GAIN",
+    "R128_ALBUM_GAIN",
     // Navidrome
     "ISRC",
     "MEDIA",

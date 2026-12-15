@@ -8,6 +8,12 @@ and the binary owns all CLI types, with Cargo features gating each format.
 editing, cover choice, loudness measurement and lyrics belong to a separate GUI app, which may or
 may not live in this repository. The "Later idea" items below are kept only as notes for that app.
 
+**CLI flattened (2026-12-15):** `lsf-music [-v] <input> <output>`; a directory means batch, a file means
+single. The `transcode`/`opus`/`batch`/`single` subcommands and the unimplemented `metadata` stub are gone,
+and the binary has no features anymore (it always enables `lcc-transcode/opus`; the library keeps its
+optional `opus` feature). Steps 6-7 and the CLI code further down describe the old layout. Another
+format later: `--format` (`ValueEnum`, default Opus) + `Box<dyn Transcoder>` in `run.rs`.
+
 ## Progress
 
 - [x] 1. Create `crates/lcc-transcode`

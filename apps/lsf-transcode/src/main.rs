@@ -24,7 +24,7 @@ fn main() {
     };
     env_logger::Builder::new()
         .filter_level(others)
-        .filter_module("lsf_music", ours)
+        .filter_module("lsf_transcode", ours)
         .filter_module("lcc_transcode", ours)
         .filter_module("symphonia_core::formats::probe", probe)
         .format_timestamp(None)

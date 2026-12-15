@@ -4,7 +4,7 @@ use anyhow::{Context, Result, bail};
 use log::{debug, warn};
 use opusenc::{Comments, Encoder, MappingFamily};
 
-use crate::{Transcoder, decoder::Pcm, metadata::Metadata};
+use crate::{Transcoder, decoder::Decoder, metadata::Metadata};
 
 /// ReplayGain aims at -18 LUFS, Opus R128 aims at -23, which is 5 dB lower.
 const R128_OFFSET_DB: f64 = -5.0;
@@ -44,7 +44,16 @@ impl Transcoder for Opus {
         "opus"
     }
     fn transcode(&self, input: &Path, output: &Path) -> Result<()> {
-        // Step 1: Get the metadata.
+        // Step 1: Read the input.
+        let mut decoder = Decoder::open(input)?;
+        if decoder.channels == 0 || decoder.channels > 2 {
+            bail!(
+                "only mono/stereo is supported for now (got {} channels)",
+                decoder.channels
+            )
+        }
+
+        // Step 2: Get the metadata.
         let metadata = Metadata::read(input)?;
         let mut comments = Comments::create();
 
@@ -63,22 +72,13 @@ impl Transcoder for Opus {
                 .context("failed to add cover")?;
         }
 
-        // Step 2: Get the interleaved f32 PCM.
-        let pcm = Pcm::decode(input)?;
-        if pcm.channels == 0 || pcm.channels > 2 {
-            bail!(
-                "only mono/stereo is supported for now (got {} channels)",
-                pcm.channels
-            )
-        }
-
         // Step 3: Create the encoder.
         // Luckily, opusenc resamples to 48kHz automatically.
         let mut encoder = Encoder::create_file(
             output,
             comments,
-            pcm.rate as i32,
-            pcm.channels,
+            decoder.rate as i32,
+            decoder.channels,
             MappingFamily::MonoStereo,
         )
         .context("failed to create OPUS encoder")?;
@@ -86,7 +86,7 @@ impl Transcoder for Opus {
         // Step 4: Settings
         let kbps = self
             .bitrate_kbps
-            .unwrap_or_else(|| default_bitrate_kbps(pcm.channels));
+            .unwrap_or_else(|| default_bitrate_kbps(decoder.channels));
         encoder
             .set_bitrate(kbps as i32 * 1000)
             .context("failed to set bitrate")?;
@@ -99,17 +99,20 @@ impl Transcoder for Opus {
         encoder
             .set_complexity(10)
             .context("failed to set complexity")?;
-        match pcm.bits {
+        match decoder.bits {
             Some(bits) => encoder
                 .set_lsb_depth(bits.clamp(8, 24) as i32)
                 .context("failed to set LSB depth")?,
-            None => debug!("unknown source bit depth, leaving LSB depth at its default"),
+            None => debug!(
+                "{}: unknown source bit depth, leaving LSB depth at its default",
+                input.display()
+            ),
         }
 
-        // Step 5: Encode
-        encoder
-            .write_float(&pcm.samples)
-            .context("failed to encode")?;
+        // Step 5: Read stream and encode
+        while let Some(block) = decoder.next_block()? {
+            encoder.write_float(block).context("failed to encode")?;
+        }
         encoder.drain().context("failed to finish the OPUS file")?;
 
         Ok(())

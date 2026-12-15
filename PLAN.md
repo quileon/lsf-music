@@ -4,6 +4,10 @@ Reference for building the transcode feature step by step. The goal is a workspa
 where library crates (`lcc-transcode`, later `lcc-lyrics`) have no clap dependency
 and the binary owns all CLI types, with Cargo features gating each format.
 
+**Status (2026-12-15): the CLI is considered done.** Its job is fast batch transcoding only. Tag
+editing, cover choice, loudness measurement and lyrics belong to a separate GUI app, which may or
+may not live in this repository. The "Later idea" items below are kept only as notes for that app.
+
 ## Progress
 
 - [x] 1. Create `crates/lcc-transcode`
@@ -46,8 +50,11 @@ and the binary owns all CLI types, with Cargo features gating each format.
       choosing and resizing covers belongs to the GUI tagger (it writes the chosen cover into the
       source file, the next transcode picks it up). If ever added here: a pure `cover::shrink(bytes,
       max_px)` (`image` crate, keep small JPEGs byte-identical) behind an `Opus` option
-- [ ] Later, after atomic output: stream decode -> encode in blocks instead of decoding the whole
-      file into RAM (`write_float` per packet)
+- [x] Stream decode -> encode: `Pcm::decode` became `Decoder::open` (probe, codec check, rate/channels/bits)
+      + `next_block() -> Result<Option<&[f32]>>` (one packet, reused buffer; not an `Iterator` because the
+      block borrows `self`). `opus.rs` opens first (fails early), then `write_float` per block.
+      5-min stereo FLAC: peak RSS 108 MB -> 7.7 MB, output byte-identical. Manual `Debug` (format/decoder
+      boxes aren't `Debug`)
 - [x] Tests (`cargo test --workspace`; `-p lcc-transcode` alone skips Opus tests unless `--features opus`):
   - [x] `tests/batch.rs`: fake `Transcoder` + `tempfile` (structure, .flac filter, skip existing,
         continue on failure, partial output removed)

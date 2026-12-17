@@ -13,10 +13,10 @@ pub fn touch(path: &Path, content: &str) {
     fs::write(path, content).unwrap();
 }
 
-/// Path to a file in tests/fixtures
+/// Path to a file inside fixtures directory.
 pub fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures")
+        .join("../../fixtures")
         .join(name)
 }
 

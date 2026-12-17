@@ -8,7 +8,7 @@ use crate::common::fixture;
 fn count_samples(decoder: &mut Decoder) -> usize {
     let mut total = 0;
     while let Some(block) = decoder.next_block().unwrap() {
-        total = total + block.len();
+        total += block.len();
     }
     total
 }

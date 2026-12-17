@@ -5,10 +5,18 @@ where library crates (`lcc-transcode`, later `lcc-lyrics`) have no clap dependen
 and the binary owns all CLI types, with Cargo features gating each format.
 
 **Status (2026-12-15): the CLI is considered done.** Its job is fast batch transcoding only. Tag
-editing, cover choice, loudness measurement and lyrics belong to a separate GUI app, which may or
-may not live in this repository. The "Later idea" items below are kept only as notes for that app.
+editing, cover choice, loudness measurement and lyrics belong to a separate GUI app (`lsf-tagger`).
 
-**CLI flattened (2026-12-15):** `lsf-music [-v] <input> <output>`; a directory means batch, a file means
+**Workspace layout (2026-12-15):** the repo is a virtual workspace (root `Cargo.toml` has only
+`[workspace]`, `members = ["apps/*", "crates/*"]`, `resolver = "3"`). Programs live in `apps/`
+(`apps/lsf-transcode` = the CLI, binary `lsf-transcode`; later `apps/lsf-tagger` = the GUI), libraries
+in `crates/` (`lcc-transcode`; next `lcc-metadata`). Install: `cargo install --locked --path apps/lsf-transcode`.
+Planned dependency graph: `lsf-transcode -> lcc-transcode -> lcc-metadata <- lsf-tagger`. First step for
+`lcc-metadata`: move the generic tag reading (FLAC/MP4 -> Vorbis-named comments + pictures) out of
+`lcc-transcode/src/metadata.rs`; `lcc-transcode` keeps the Opus policy (`KEEP`, `ALIASES`, `pick_cover`,
+R128). Then tag writing, then the GUI (toolkit not chosen yet).
+
+**CLI flattened (2026-12-15):** `lsf-transcode [-v] <input> <output>`; a directory means batch, a file means
 single. The `transcode`/`opus`/`batch`/`single` subcommands and the unimplemented `metadata` stub are gone,
 and the binary has no features anymore (it always enables `lcc-transcode/opus`; the library keeps its
 optional `opus` feature). Steps 6-7 and the CLI code further down describe the old layout. Another

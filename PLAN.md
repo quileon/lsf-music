@@ -30,6 +30,32 @@ R128). Then tag writing, then the GUI (toolkit not chosen yet).
 - Todo for `lsf-transcode`: outputs are skipped if they exist, so tag fixes in FLAC don't reach Opus yet.
   Either re-transcode when the source is newer, or re-tag existing Opus files without re-encoding.
 
+**Tag spec for the FLAC library (2026-12-18):** a tag is kept only if it can be fetched (MusicBrainz first;
+Apple Music/Spotify as fallback for genre, ISRC, barcode), computed from the album tree, or measured from
+the audio. Everything else is dropped on write, unknown tags included (no `extra` escape hatch).
+- Album: `ALBUM`, `ALBUMARTIST`, `ALBUMARTISTS`, `ALBUMARTISTSORT`, `ALBUMARTISTSSORT`, `ALBUMVERSION`
+  (MB disambiguation; part of Navidrome's `PID.Album`, keeps editions apart), `DATE` (release date, as
+  Picard writes it), `ORIGINALDATE`, `RELEASETYPE`, `RELEASESTATUS`, `RELEASECOUNTRY`, `LABEL`,
+  `CATALOGNUMBER`, `BARCODE`, `COMPILATION`, `GENRE`, `MUSICBRAINZ_ALBUMID`, `MUSICBRAINZ_ALBUMARTISTID`,
+  `MUSICBRAINZ_RELEASEGROUPID`, `REPLAYGAIN_ALBUM_GAIN`/`_PEAK` (measured).
+- Disc: `DISCSUBTITLE`, `MEDIA`; computed: `DISCNUMBER`, `DISCTOTAL`, `TRACKTOTAL` (tracks on this disc).
+- Track: `TITLE`, `ARTIST`, `ARTISTS`, `ARTISTSORT`, `ARTISTSSORT`, `ISRC`, `MUSICBRAINZ_TRACKID`,
+  `MUSICBRAINZ_RELEASETRACKID`, `MUSICBRAINZ_ARTISTID`, `REPLAYGAIN_TRACK_GAIN`/`_PEAK` (measured);
+  computed: `TRACKNUMBER`.
+- Dropped on purpose: `COMMENT` (free text, nothing to fetch), `R128_*` (Opus only; the transcoder derives
+  them from ReplayGain), roles (`COMPOSER`, `LYRICIST`, `ARRANGER`, `MUSICBRAINZ_WORKID`; keep it simple),
+  `RELEASEDATE`/recording date (only `DATE`), embedded `LYRICS`.
+- Lyrics are sidecar files only (`.lrc`, `.elrc`, `.ttml`, …); the transcoder already copies them.
+- Import folds aliases into the main name; if both exist the main name wins and the alias is dropped:
+  `TOTALTRACKS`→`TRACKTOTAL`, `TOTALDISCS`→`DISCTOTAL`, `ORIGINALYEAR`→`ORIGINALDATE`, `YEAR`→`DATE`,
+  `ALBUM ARTIST`/`ALBUM_ARTIST`→`ALBUMARTIST`, `ORGANIZATION`/`PUBLISHER`→`LABEL`,
+  `MUSICBRAINZ_ALBUMCOMMENT`→`ALBUMVERSION`, `MUSICBRAINZ_ALBUMTYPE`→`RELEASETYPE`,
+  `MUSICBRAINZ_ALBUMSTATUS`→`RELEASESTATUS`.
+- Open: ReplayGain is kept from the file or measured (`ebur128` on the `Decoder` blocks); decide later.
+- Layout idea (test on Navidrome first): `Artist/Album/` with `CD1/`, `CD2/` subfolders for multi-disc
+  albums (disc art = `cover.*`/`disc*.*` in the disc folder). Library = mechanisms (takes paths), app =
+  locations; cache (`~/.cache/lsf-tagger`, deletable) is kept apart from decisions (`~/.local/share/lsf-tagger`).
+
 **CLI flattened (2026-12-15):** `lsf-transcode [-v] <input> <output>`; a directory means batch, a file means
 single. The `transcode`/`opus`/`batch`/`single` subcommands and the unimplemented `metadata` stub are gone,
 and the binary has no features anymore (it always enables `lcc-transcode/opus`; the library keeps its

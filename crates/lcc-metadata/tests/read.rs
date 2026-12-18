@@ -57,8 +57,5 @@ fn rejects_unknown_format() {
     fs::write(&path, "not audio").unwrap();
 
     let err = Tags::read(&path).unwrap_err();
-    assert!(
-        format!("{err:#}").contains("music format can't be read"),
-        "{err:#}"
-    );
+    assert!(format!("{err:#}").contains("unknown format"), "{err:#}");
 }

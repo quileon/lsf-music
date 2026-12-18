@@ -16,6 +16,20 @@ Planned dependency graph: `lsf-transcode -> lcc-transcode -> lcc-metadata <- lsf
 `lcc-transcode/src/metadata.rs`; `lcc-transcode` keeps the Opus policy (`KEEP`, `ALIASES`, `pick_cover`,
 R128). Then tag writing, then the GUI (toolkit not chosen yet).
 
+**lcc-metadata decisions (2026-12-17):**
+- `Tags::read` copies the reading code (FLAC + MP4) instead of moving it; `lcc-transcode` switches to
+  `lcc-metadata` once the API is settled. `read` is faithful: keys as stored, nothing filtered, all pictures.
+  Uppercasing/aliases would be an explicit `normalize()` later, never inside `read`.
+- Own public types (`Tags`, `Picture`, `PictureKind { Front, Back, Other(u8) }`, `PictureFormat`), lofty stays
+  internal. Fixtures live in the workspace-level `fixtures/`.
+- The library format is FLAC: `Tags::write` is FLAC-only. MP4/ALAC is read-only (import; its ISRC/UPC can
+  drive a MusicBrainz lookup), then converted to FLAC (lossless, audio identical). Opus files are never
+  edited: they're generated from FLAC.
+- `write` rejects invalid Vorbis keys (lofty would drop them silently) and skips empty values.
+- Todo before tagging real files: atomic write (copy -> write tags -> rename), like the transcoder's `.part`.
+- Todo for `lsf-transcode`: outputs are skipped if they exist, so tag fixes in FLAC don't reach Opus yet.
+  Either re-transcode when the source is newer, or re-tag existing Opus files without re-encoding.
+
 **CLI flattened (2026-12-15):** `lsf-transcode [-v] <input> <output>`; a directory means batch, a file means
 single. The `transcode`/`opus`/`batch`/`single` subcommands and the unimplemented `metadata` stub are gone,
 and the binary has no features anymore (it always enables `lcc-transcode/opus`; the library keeps its
